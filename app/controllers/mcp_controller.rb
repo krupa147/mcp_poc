@@ -8,7 +8,7 @@ class McpController < ApplicationController
       name: "rails_mcp_poc",
       version: "0.1.0",
       tools: TOOLS,
-      server_context: {}
+      server_context: { user: @current_user }
     )
 
     result = server.handle_json(request.body.read)
@@ -21,10 +21,22 @@ class McpController < ApplicationController
   private
 
   def authenticate!
-    expected = ENV["MCP_TOKEN"]
-    return if expected.blank? # POC: no token set = open (localhost only!)
+    token = request.authorization.to_s.delete_prefix("Bearer ")
+    @current_user = User.from_token(token)
+    @current_user ||= dev_user if token.blank?
+    return if @current_user
 
-    provided = request.authorization.to_s.delete_prefix("Bearer ")
-    head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(provided, expected)
+    response.set_header("WWW-Authenticate", 'Bearer realm="mcp"')
+    render json: { error: "Invalid or missing bearer token" }, status: :unauthorized
+  end
+
+  # DEV ONLY: when MCP_DEV_USER is set, requests with no token run as that user.
+  # Lets Claude's connector (which can't send a static bearer token) reach the
+  # server through a tunnel. Never set this in production.
+  def dev_user
+    email = ENV["MCP_DEV_USER"]
+    return if email.blank?
+
+    User.find_or_create_by!(email: email)
   end
 end

@@ -9,7 +9,7 @@ class CreateNoteTool < MCP::Tool
   )
 
   def self.call(title:, body: nil, server_context:)
-    note = Note.create!(title: title, body: body)
+    note = server_context[:user].notes.create!(title: title, body: body)
     MCP::Tool::Response.new([{ type: "text", text: "Created note #{note.id}" }])
   end
 end
