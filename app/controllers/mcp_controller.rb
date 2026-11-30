@@ -31,7 +31,7 @@ class McpController < ApplicationController
   end
 
   # DEV ONLY: when MCP_DEV_USER is set, requests with no token run as that user.
-  # Lets Claude's connector (which can't send a static bearer token) reach the
+  # Lets a hosted MCP connector (which can't send a static bearer token) reach the
   # server through a tunnel. Never set this in production.
   def dev_user
     email = ENV["MCP_DEV_USER"]
