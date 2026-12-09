@@ -1,17 +1,17 @@
 class McpController < ApplicationController
-  TOOLS = [ ListNotesTool, FindNoteTool, CreateNoteTool ].freeze
+  include ApiAuthentication
 
-  before_action :authenticate!
+  TOOLS = [ ListNotesTool, FindNoteTool, CreateNoteTool ].freeze
 
   def handle
     server = MCP::Server.new(
       name: "rails_mcp_poc",
-      version: "0.1.0",
+      version: "0.2.0",
       tools: TOOLS,
-      server_context: { user: @current_user }
+      server_context: { user: current_user }
     )
 
-    result = server.handle_json(request.body.read)
+    result = server.handle_json(request.raw_post)
     # JSON-RPC notifications have no response body
     return head(:accepted) if result.nil?
 
@@ -20,23 +20,23 @@ class McpController < ApplicationController
 
   private
 
-  def authenticate!
-    token = request.authorization.to_s.delete_prefix("Bearer ")
-    @current_user = User.from_token(token)
-    @current_user ||= dev_user if token.blank?
-    return if @current_user
-
-    response.set_header("WWW-Authenticate", 'Bearer realm="mcp"')
-    render json: { error: "Invalid or missing bearer token" }, status: :unauthorized
+  def usage_endpoint
+    "mcp"
   end
 
-  # DEV ONLY: when MCP_DEV_USER is set, requests with no token run as that user.
-  # Lets a hosted MCP connector (which can't send a static bearer token) reach the
-  # server through a tunnel. Never set this in production.
-  def dev_user
-    email = ENV["MCP_DEV_USER"]
-    return if email.blank?
+  # "tools/call:list_notes_tool", "tools/list", "initialize", ...
+  def usage_operation
+    payload = JSON.parse(request.raw_post)
+    return "batch" if payload.is_a?(Array)
 
-    User.find_or_create_by!(email: email)
+    method = payload["method"].to_s
+    tool = payload.dig("params", "name") if method == "tools/call"
+    tool ? "#{method}:#{tool}" : method.presence
+  rescue JSON::ParserError
+    "invalid_json"
+  end
+
+  def auth_realm
+    "mcp"
   end
 end
