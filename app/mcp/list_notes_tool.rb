@@ -6,6 +6,6 @@ class ListNotesTool < MCP::Tool
 
   def self.call(limit: 10, server_context:)
     notes = server_context[:user].notes.order(created_at: :desc).limit(limit)
-    MCP::Tool::Response.new([{ type: "text", text: notes.to_json(only: %i[id title body]) }])
+    MCP::Tool::Response.new([ { type: "text", text: notes.to_json(only: %i[id title body]) } ])
   end
 end
