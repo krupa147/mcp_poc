@@ -1,5 +1,5 @@
 class McpController < ApplicationController
-  TOOLS = [ListNotesTool, FindNoteTool, CreateNoteTool].freeze
+  TOOLS = [ ListNotesTool, FindNoteTool, CreateNoteTool ].freeze
 
   before_action :authenticate!
 
